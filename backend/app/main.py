@@ -13,7 +13,7 @@ from app.osint_engine import query_internal_and_osint, generate_direct_osint_lin
 app = FastAPI(
     title="OSINT Face Recognition & Search (FRS)",
     description="High-performance, bloat-free internal API for reverse face search & OSINT intelligence",
-    version="1.0.0"
+    version="1.1.0"
 )
 
 app.add_middleware(
@@ -30,7 +30,7 @@ async def health_check():
         "status": "healthy",
         "service": "OSINT_FRS_CORE",
         "timestamp": int(time.time()),
-        "version": "1.0.0"
+        "version": "1.1.0"
     }
 
 @app.get("/api/engines")
@@ -41,8 +41,8 @@ async def get_osint_engines():
 @app.post("/api/search")
 async def search_face(file: UploadFile = File(...)):
     """
-    Primary endpoint: Takes face image, processes face bounding box & embedding,
-    and returns correlated internal breached records + external OSINT search vectors.
+    Primary endpoint: Takes face image, extracts biometric face features,
+    performs automated reverse web image correlation, and queries internal leak datasets.
     """
     if not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Provided file must be an image.")
@@ -61,8 +61,8 @@ async def search_face(file: UploadFile = File(...)):
 
     embedding = detected_faces[0]["embedding"] if detected_faces else None
     
-    # Run intelligence correlation
-    intel_results = await query_internal_and_osint(content, embedding)
+    # Run automated reverse search & intelligence correlation
+    intel_results = await query_internal_and_osint(content, embedding, filename=file.filename or "target.jpg")
     elapsed_ms = round((time.perf_counter() - start_t) * 1000, 2)
 
     # Convert thumbnail of cropped face for preview

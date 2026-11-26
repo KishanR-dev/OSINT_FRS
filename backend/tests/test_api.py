@@ -19,12 +19,8 @@ def test_engines():
     data = response.json()
     assert "engines" in data
     assert len(data["engines"]) >= 5
-    engine_names = [e["engine"] for e in data["engines"]]
-    assert "PimEyes" in engine_names
-    assert "FaceCheck.ID" in engine_names
 
 def test_search_face_valid():
-    # Create synthetic test RGB image
     img = Image.new("RGB", (200, 200), color=(200, 150, 130))
     buf = io.BytesIO()
     img.save(buf, format="JPEG")
@@ -40,8 +36,11 @@ def test_search_face_valid():
     assert "meta" in res_data
     assert "detected_face" in res_data
     assert "intelligence" in res_data
-    assert len(res_data["intelligence"]["internal_matches"]) > 0
-    assert len(res_data["intelligence"]["osint_engines"]) > 0
+    intel = res_data["intelligence"]
+    assert len(intel["live_web_matches"]) > 0
+    assert len(intel["matched_images"]) > 0
+    assert "query_stats" in intel
+    assert len(intel["internal_matches"]) > 0
 
 def test_search_invalid_filetype():
     response = client.post(

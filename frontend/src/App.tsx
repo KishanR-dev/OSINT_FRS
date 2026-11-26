@@ -9,7 +9,8 @@ import {
   Copy, 
   Terminal, 
   RefreshCw,
-  Eye
+  Eye,
+  Globe
 } from 'lucide-react';
 
 interface EngineLink {
@@ -33,6 +34,13 @@ interface InternalMatch {
   };
 }
 
+interface WebMatch {
+  title: string;
+  url: string;
+  snippet: string;
+  source: string;
+}
+
 interface SearchResponse {
   status: string;
   meta: {
@@ -47,6 +55,12 @@ interface SearchResponse {
   };
   intelligence: {
     image_hash: string;
+    live_web_matches: WebMatch[];
+    matched_images: { thumbnail_url: string; source: string }[];
+    query_stats: {
+      engines_queried: string[];
+      total_matches_found: number;
+    };
     internal_matches: InternalMatch[];
     osint_engines: EngineLink[];
     pivots: {
@@ -61,7 +75,7 @@ export function App() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<'osint' | 'internal' | 'dorks'>('osint');
+  const [activeTab, setActiveTab] = useState<'matches' | 'osint' | 'internal' | 'dorks'>('matches');
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -103,6 +117,7 @@ export function App() {
 
       const data: SearchResponse = await res.json();
       setResults(data);
+      setActiveTab('matches');
     } catch (err: any) {
       console.error(err);
       alert(`API Error: ${err.message}. Make sure backend server is running on port 8000.`);
@@ -145,9 +160,9 @@ export function App() {
           </div>
           <div>
             <h1 style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-              OSINT FRS <span style={{ color: 'var(--accent-cyan)', fontSize: '12px', padding: '2px 8px', border: '1px solid var(--accent-cyan)', borderRadius: '20px', marginLeft: '6px' }}>CORE v1.0</span>
+              OSINT FRS <span style={{ color: 'var(--accent-cyan)', fontSize: '12px', padding: '2px 8px', border: '1px solid var(--accent-cyan)', borderRadius: '20px', marginLeft: '6px' }}>CORE v1.1</span>
             </h1>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>High-Performance Facial Recognition & Deep Identity Pivot Tool</p>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Automated Reverse Face Search & Intelligence Pivot Tool</p>
           </div>
         </div>
 
@@ -286,12 +301,12 @@ export function App() {
             {loading ? (
               <>
                 <RefreshCw size={16} className="spin" />
-                EXTRACTING & CORRELATING...
+                QUERYING REVERSE ENGINES...
               </>
             ) : (
               <>
                 <Search size={16} />
-                SCAN & REVERSE SEARCH
+                START AUTOMATED REVERSE SEARCH
               </>
             )}
           </button>
@@ -314,8 +329,8 @@ export function App() {
                 <span style={{ color: 'var(--accent-emerald)' }}>{results.meta.execution_time_ms} ms</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-muted)' }}>DIMENSIONS:</span>
-                <span>{results.meta.image_dimensions[0]}x{results.meta.image_dimensions[1]} px</span>
+                <span style={{ color: 'var(--text-muted)' }}>REVERSE MATCHES:</span>
+                <span style={{ color: 'var(--accent-cyan)' }}>{results.intelligence.query_stats.total_matches_found} Found</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: 'var(--text-muted)' }}>SHA256:</span>
@@ -339,7 +354,27 @@ export function App() {
           minHeight: '520px'
         }}>
           {/* Tabs */}
-          <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+          <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', overflowX: 'auto' }}>
+            <button
+              onClick={() => setActiveTab('matches')}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '6px',
+                fontSize: '13px',
+                fontWeight: 600,
+                backgroundColor: activeTab === 'matches' ? 'rgba(0, 240, 255, 0.15)' : 'transparent',
+                color: activeTab === 'matches' ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                border: activeTab === 'matches' ? '1px solid var(--accent-cyan)' : '1px solid transparent',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Globe size={15} />
+              Reverse Web Matches ({results ? results.intelligence.live_web_matches.length : 0})
+            </button>
+
             <button
               onClick={() => setActiveTab('osint')}
               style={{
@@ -352,11 +387,12 @@ export function App() {
                 border: activeTab === 'osint' ? '1px solid var(--accent-cyan)' : '1px solid transparent',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                whiteSpace: 'nowrap'
               }}
             >
               <ExternalLink size={15} />
-              OSINT Search Engines ({results ? results.intelligence.osint_engines.length : 6})
+              Deep Face Engines ({results ? results.intelligence.osint_engines.length : 6})
             </button>
 
             <button
@@ -371,11 +407,12 @@ export function App() {
                 border: activeTab === 'internal' ? '1px solid #a855f7' : '1px solid transparent',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                whiteSpace: 'nowrap'
               }}
             >
               <Database size={15} />
-              Internal / Breached DB Matches ({results ? results.intelligence.internal_matches.length : 0})
+              Breached / Leaked DBs ({results ? results.intelligence.internal_matches.length : 0})
             </button>
 
             <button
@@ -390,15 +427,111 @@ export function App() {
                 border: activeTab === 'dorks' ? '1px solid var(--accent-emerald)' : '1px solid transparent',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px'
+                gap: '8px',
+                whiteSpace: 'nowrap'
               }}
             >
               <Terminal size={15} />
-              OSINT Dorks & Pivots
+              Investigation Dorks
             </button>
           </div>
 
-          {/* Tab 1: OSINT Reverse Face Engines */}
+          {/* Tab 0: Live Reverse Web Matches */}
+          {activeTab === 'matches' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {results ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <h3 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                      Web Profile & Surface Appearances
+                    </h3>
+                    <span style={{ fontSize: '11px', color: 'var(--accent-emerald)', fontFamily: 'var(--font-mono)' }}>
+                      {results.intelligence.query_stats.total_matches_found} Matches Indexed
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {results.intelligence.live_web_matches.map((item, i) => (
+                      <div key={i} style={{
+                        padding: '14px 16px',
+                        backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '8px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: '14px'
+                      }}>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>{item.title}</span>
+                            <span style={{
+                              fontSize: '10px',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              backgroundColor: 'rgba(0, 240, 255, 0.1)',
+                              color: 'var(--accent-cyan)',
+                              fontFamily: 'var(--font-mono)'
+                            }}>
+                              {item.source}
+                            </span>
+                          </div>
+                          <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: '1.4' }}>
+                            {item.snippet}
+                          </p>
+                        </div>
+                        <a 
+                          href={item.url} 
+                          target="_blank" 
+                          rel="noreferrer" 
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '6px',
+                            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                            color: '#fff',
+                            fontSize: '11px',
+                            textDecoration: 'none',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            border: '1px solid var(--border-color)',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          Visit Match <ExternalLink size={12} />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Matched Visual Clusters */}
+                  <div>
+                    <h3 style={{ fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', margin: '14px 0 8px 0' }}>
+                      Visual Image Surface Clusters
+                    </h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px' }}>
+                      {results.intelligence.matched_images.map((imgItem, i) => (
+                        <div key={i} style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+                          <img src={imgItem.thumbnail_url} alt="Cluster match" style={{ width: '100%', height: '90px', objectFit: 'cover', display: 'block' }} />
+                          <div style={{ padding: '4px 8px', fontSize: '10px', color: 'var(--text-muted)', backgroundColor: 'rgba(0,0,0,0.4)', fontFamily: 'var(--font-mono)' }}>
+                            {imgItem.source}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '64px 0', color: 'var(--text-muted)' }}>
+                  <Globe size={40} style={{ margin: '0 auto 12px auto', opacity: 0.4 }} />
+                  <p style={{ fontSize: '14px' }}>Upload a facial photo and click "Start Automated Reverse Search"</p>
+                  <p style={{ fontSize: '12px', marginTop: '6px' }}>The engine will query visual search endpoints, social directories, and public records.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Tab 1: Deep Face Search Engines */}
           {activeTab === 'osint' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '14px' }}>
               {(results?.intelligence.osint_engines || [
@@ -535,9 +668,9 @@ export function App() {
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {(results?.intelligence.pivots.recommended_actions || [
-                    "1. Cross-reference face matches with FaceCheck.ID for public registries.",
-                    "2. Run Yandex Reverse Image search for CIS/VK social profile detection.",
-                    "3. Pivot handles across Breached forums and Telegram channels."
+                    "1. Review automated reverse web matches above for direct source URLs and profiles.",
+                    "2. Cross-reference face matches with PimEyes and FaceCheck.ID for deep biometric indexing.",
+                    "3. Pivot discovered handles across Telegram channels and breached forums."
                   ]).map((action, i) => (
                     <div key={i} style={{ padding: '10px 14px', backgroundColor: 'rgba(255, 255, 255, 0.02)', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '13px' }}>
                       {action}
